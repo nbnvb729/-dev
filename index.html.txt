@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>AI羽毛球对战</title>
+<style>
+body {
+  margin: 0;
+  background: #111;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  font-family: Arial;
+  color: white;
+}
+
+canvas {
+  background: #2e8b57;
+  border: 2px solid white;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="game" width="500" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// 玩家
+const player = {
+  x: 200,
+  y: 560,
+  w: 100,
+  h: 15,
+  speed: 8
+};
+
+// 🤖 AI
+const ai = {
+  x: 200,
+  y: 30,
+  w: 100,
+  h: 15,
+  speed: 5
+};
+
+// 球
+const ball = {
+  x: 250,
+  y: 300,
+  r: 8,
+  vx: 3,
+  vy: 4
+};
+
+let scorePlayer = 0;
+let scoreAI = 0;
+let gameOver = false;
+
+let keys = {};
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+// AI逻辑（核心升级：带追踪+预测）
+function aiMove() {
+  let targetX = ball.x - ai.w / 2;
+
+  // 简单“预判”球方向
+  if (ball.vy < 0) {
+    targetX += ball.vx * 10;
+  }
+
+  if (ai.x < targetX) ai.x += ai.speed;
+  else ai.x -= ai.speed;
+
+  ai.x = Math.max(0, Math.min(500 - ai.w, ai.x));
+}
+
+function update() {
+  if (gameOver) return;
+
+  // 玩家控制
+  if (keys["ArrowLeft"] || keys["a"]) player.x -= player.speed;
+  if (keys["ArrowRight"] || keys["d"]) player.x += player.speed;
+
+  player.x = Math.max(0, Math.min(500 - player.w, player.x));
+
+  aiMove();
+
+  // 球移动
+  ball.x += ball.vx;
+  ball.y += ball.vy;
+
+  // 左右墙
+  if (ball.x < ball.r || ball.x > 500 - ball.r) {
+    ball.vx *= -1;
+  }
+
+  // AI接球
+  if (
+    ball.y - ball.r <= ai.y + ai.h &&
+    ball.x >= ai.x &&
+    ball.x <= ai.x + ai.w
+  ) {
+    ball.vy = Math.abs(ball.vy);
+    scoreAI++;
+  }
+
+  // 玩家接球
+  if (
+    ball.y + ball.r >= player.y &&
+    ball.x >= player.x &&
+    ball.x <= player.x + player.w
+  ) {
+    ball.vy = -Math.abs(ball.vy);
+    scorePlayer++;
+  }
+
+  // 得分判定
+  if (ball.y < 0) {
+    scorePlayer++;
+    resetBall();
+  }
+
+  if (ball.y > 600) {
+    scoreAI++;
+    resetBall();
+  }
+}
+
+function resetBall() {
+  ball.x = 250;
+  ball.y = 300;
+  ball.vx = (Math.random() > 0.5 ? 1 : -1) * 3;
+  ball.vy = Math.random() > 0.5 ? 4 : -4;
+}
+
+function draw() {
+  ctx.clearRect(0,0,500,600);
+
+  // 玩家
+  ctx.fillStyle = "white";
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+
+  // AI
+  ctx.fillStyle = "red";
+  ctx.fillRect(ai.x, ai.y, ai.w, ai.h);
+
+  // 球
+  ctx.beginPath();
+  ctx.fillStyle = "yellow";
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
+  ctx.fill();
+
+  // 分数
+  ctx.fillStyle = "white";
+  ctx.font = "16px Arial";
+  ctx.fillText("玩家: " + scorePlayer, 10, 20);
+  ctx.fillText("AI: " + scoreAI, 10, 40);
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+resetBall();
+loop();
+</script>
+
+</body>
+</html>
